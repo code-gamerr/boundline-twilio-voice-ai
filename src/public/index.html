@@ -3,143 +3,202 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BoundLine — Twilio ConversationRelay Voice Firewall for AI Agents</title>
+  <meta name="theme-color" content="#0b0a09" />
+  <title>BoundLine Mission Control — Voice approval hotline for AI agents</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0a09'/%3E%3Cpath d='M8 20c3-8 5-8 8 0s5 8 8 0' stroke='%23ff6a2b' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <div class="ambient" aria-hidden="true"></div>
+
   <header class="topbar">
     <div class="brand">
-      <div class="logo-dot"></div>
-      <div>
-        <h1>BoundLine</h1>
-        <p>Real-Time Voice Intent-Integrity Hotline · Twilio ConversationRelay</p>
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M5 19c3.5-9 6-9 9.5 0s6 9 9.5 0" /><path class="mark-b" d="M5 24c3.5-5 6-5 9.5 0s6 5 9.5 0" /></svg>
+      </div>
+      <div class="brand-text">
+        <h1>BoundLine <span class="brand-sub">Mission Control</span></h1>
+        <p>Voice approval hotline for autonomous AI agents · Team Pulse</p>
       </div>
     </div>
-    <div class="status-pills">
-      <span id="pill-twilio" class="pill pill-amber">Twilio: Checking...</span>
-      <span id="pill-llm" class="pill pill-blue">Engine: Checking...</span>
-      <span id="pill-ws" class="pill pill-muted">WS: Idle</span>
-      <button id="btn-reset" class="btn btn-ghost btn-sm">Reset Demo</button>
+
+    <div class="status-cluster" aria-label="System status">
+      <span id="pill-health" class="stat stat-wait" title="GET /healthz"><i></i><span>Server</span><b>Checking</b></span>
+      <span id="pill-sse" class="stat stat-wait" title="Server-Sent Events /api/events"><i></i><span>Live feed</span><b>Connecting</b></span>
+      <span id="pill-twilio" class="stat stat-wait"><i></i><span>Twilio</span><b>Checking</b></span>
+      <span id="pill-llm" class="stat stat-wait"><i></i><span>Engine</span><b>Checking</b></span>
+      <span id="pill-ws" class="stat stat-idle"><i></i><span>Call WS</span><b>Idle</b></span>
+      <button id="btn-reset" class="btn btn-ghost btn-sm" type="button">Reset demo</button>
     </div>
   </header>
 
-  <main class="grid">
-    <!-- LEFT: Paused AI Agent Queue -->
-    <section class="panel">
-      <div class="panel-header">
-        <h2>Paused AI Agents</h2>
-        <span id="pending-count" class="badge badge-amber">3 Pending</span>
+  <div id="boot-banner" class="boot-banner" hidden role="status"></div>
+
+  <!-- Incident hero: selected intent + stage timeline -->
+  <section class="incident" aria-labelledby="incident-title">
+    <div class="incident-main">
+      <div class="eyebrow"><span id="incident-kicker">Selected incident</span><span id="selected-id" class="mono id-chip">—</span></div>
+      <h2 id="incident-title" class="incident-title">Loading incidents…</h2>
+      <p id="incident-sub" class="incident-sub"></p>
+      <div id="incident-figures" class="figures"></div>
+    </div>
+    <div class="incident-side">
+      <div id="risk-dial" class="risk-dial" aria-label="Risk score"></div>
+    </div>
+    <ol id="timeline" class="timeline" aria-label="Incident timeline"></ol>
+  </section>
+
+  <main class="deck">
+    <!-- LEFT: queue -->
+    <section class="panel queue-panel" aria-labelledby="queue-title">
+      <div class="panel-head">
+        <h2 id="queue-title">Agent payment queue</h2>
+        <span id="pending-count" class="count-chip">—</span>
       </div>
-      <div id="intent-list" class="intent-list"></div>
+      <div id="queue-stats" class="queue-stats"></div>
+      <div id="intent-list" class="intent-list" role="listbox" aria-label="Agent payment intents"></div>
 
       <details class="new-intent-box">
-        <summary>+ Inject Custom AI Agent Action</summary>
+        <summary>Inject a custom agent action</summary>
         <form id="new-intent-form" class="mini-form">
-          <input name="agentName" placeholder="Agent name (e.g. ProcurementBot)" required />
-          <input name="payee" placeholder="Payee (e.g. Acme Labs LLC)" required />
+          <label>Agent name<input name="agentName" placeholder="e.g. ProcurementBot" required /></label>
+          <label>Payee<input name="payee" placeholder="e.g. Acme Labs LLC" required /></label>
           <div class="row-2">
-            <input name="requestedAmount" type="number" placeholder="Requested ($)" required />
-            <input name="approvedBudget" type="number" placeholder="Cap ($)" required />
+            <label>Requested ($)<input name="requestedAmount" type="number" min="0" step="any" required /></label>
+            <label>Approved cap ($)<input name="approvedBudget" type="number" min="0" step="any" required /></label>
           </div>
-          <input name="purpose" placeholder="Stated purpose" required />
-          <button type="submit" class="btn btn-primary btn-sm">Queue High-Risk Action</button>
+          <label>Stated purpose<input name="purpose" placeholder="What the agent says it is paying for" required /></label>
+          <button type="submit" class="btn btn-accent btn-sm">Queue for voice approval</button>
         </form>
       </details>
     </section>
 
-    <!-- CENTER: Live Twilio ConversationRelay Call Console -->
-    <section class="panel call-panel">
-      <div class="panel-header">
-        <h2>Live ConversationRelay Call</h2>
+    <!-- CENTER: call console -->
+    <section class="panel call-panel" aria-labelledby="call-title">
+      <div class="panel-head">
+        <h2 id="call-title">Live voice call</h2>
         <div class="call-metrics">
-          <span id="metric-latency" class="metric">Latency: -- ms</span>
-          <span id="metric-interrupts" class="metric">Interrupts: 0</span>
-          <span id="metric-lang" class="metric">Lang: en-US</span>
+          <span id="metric-latency" class="metric"><small>First token</small><b>—</b></span>
+          <span id="metric-interrupts" class="metric"><small>Barge-ins</small><b>0</b></span>
+          <span id="metric-lang" class="metric"><small>Language</small><b>en-US</b></span>
         </div>
-      </div>
-
-      <div class="call-bar">
-        <button id="btn-sim-call" class="btn btn-emerald">Start Live Voice Call (Simulator)</button>
-        <div class="pstn-group">
-          <input id="input-phone" type="tel" placeholder="+14155551212" />
-          <button id="btn-pstn-call" class="btn btn-blue btn-sm">Dial Phone (Twilio)</button>
-        </div>
-        <button id="btn-hangup" class="btn btn-rose btn-sm" disabled>Hang Up</button>
       </div>
 
       <div id="call-banner" class="call-banner idle">
-        <div class="waveform" id="waveform">
-          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        <div class="waveform" id="waveform" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
         </div>
         <div class="call-banner-text">
-          <strong id="call-state-label">Standby — Select a paused AI agent and start a call</strong>
-          <small id="call-sid-label">Protocol: Twilio ConversationRelay WebSocket (/ws/conversation-relay)</small>
+          <strong id="call-state-label">Standby</strong>
+          <small id="call-sid-label">ConversationRelay WebSocket · /ws/conversation-relay</small>
         </div>
-        <label class="tts-toggle">
+        <label class="tts-toggle" title="Read BoundLine replies aloud with browser speech synthesis">
           <input type="checkbox" id="toggle-tts" checked />
-          <span>Browser TTS</span>
+          <span class="switch" aria-hidden="true"></span>
+          <span>Voice</span>
         </label>
       </div>
 
-      <div id="transcript" class="transcript">
-        <div class="empty-state">
-          Start a call to hear BoundLine challenge the paused AI agent's payment diff in real time.
+      <div class="call-bar">
+        <button id="btn-sim-call" class="btn btn-accent" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
+          Start browser call
+        </button>
+        <div class="pstn-group">
+          <input id="input-phone" type="tel" placeholder="+14155551212" aria-label="Phone number in E.164 format" />
+          <button id="btn-pstn-call" class="btn btn-outline btn-sm" type="button">Dial phone</button>
         </div>
+        <button id="btn-hangup" class="btn btn-danger btn-sm" type="button" disabled>Hang up</button>
       </div>
 
-      <div class="quick-chips">
-        <button class="chip" data-say="Why was this flagged?">Why flagged?</button>
-        <button class="chip" data-say="Who is this vendor and do we have history?">Check vendor</button>
-        <button class="chip" data-say="Cap it at $2,000 instead">Cap at $2,000</button>
-        <button class="chip" data-say="Approve the full amount">Approve full</button>
-        <button class="chip" data-say="Block this payment immediately">Block it</button>
-        <button class="chip" data-say="Switch to Spanish">Español</button>
-        <button id="btn-interrupt" class="chip chip-danger" disabled>⚡ Barge-In Interrupt</button>
+      <div id="transcript" class="transcript" aria-live="polite"></div>
+
+      <div class="quick-chips" aria-label="Quick owner replies">
+        <button class="chip" type="button" data-say="Why was this flagged?">Why flagged?</button>
+        <button class="chip" type="button" data-say="Who is this vendor and do we have history?">Check vendor</button>
+        <button class="chip" type="button" data-say="Cap it at $2,000 instead">Cap at $2,000</button>
+        <button class="chip" type="button" data-say="Approve the full amount">Approve full</button>
+        <button class="chip" type="button" data-say="Block this payment immediately">Block it</button>
+        <button class="chip" type="button" data-say="Switch to Spanish">Español</button>
+        <button id="btn-interrupt" class="chip chip-danger" type="button" disabled>Barge in</button>
       </div>
 
       <div class="composer">
-        <button id="btn-mic" class="btn btn-ghost btn-sm" title="Speak using browser microphone">🎤</button>
-        <input id="input-utterance" type="text" placeholder="Speak or type what you say on the phone..." disabled />
-        <button id="btn-send" class="btn btn-primary btn-sm" disabled>Send Speech</button>
+        <button id="btn-mic" class="icon-btn" type="button" title="Speak using browser microphone" aria-label="Speak using browser microphone">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"/></svg>
+        </button>
+        <input id="input-utterance" type="text" placeholder="Start a call to speak as the owner…" aria-label="What the owner says on the call" disabled />
+        <button id="btn-send" class="btn btn-accent btn-sm" type="button" disabled>Send</button>
       </div>
 
-      <div class="dtmf-bar">
+      <div class="dtmf">
         <div class="dtmf-info">
-          <strong>Out-of-Band DTMF PIN Pad</strong>
-          <span>Demo PIN: <code>2580</code> · Never sent to LLM</span>
-          <span id="dtmf-mask" class="dtmf-mask"></span>
+          <div>
+            <strong>Out-of-band DTMF PIN</strong>
+            <span>Keypad digits travel as <span class="mono">dtmf</span> frames and never enter the AI transcript.</span>
+          </div>
+          <div class="dtmf-side">
+            <span id="pin-hint" class="pin-hint"></span>
+            <span id="dtmf-mask" class="dtmf-mask" aria-label="PIN digits entered"></span>
+          </div>
         </div>
         <div class="dtmf-keys" id="dtmf-keys">
-          <button data-digit="1">1</button><button data-digit="2">2</button><button data-digit="3">3</button>
-          <button data-digit="4">4</button><button data-digit="5">5</button><button data-digit="6">6</button>
-          <button data-digit="7">7</button><button data-digit="8">8</button><button data-digit="9">9</button>
-          <button data-digit="*">*</button><button data-digit="0">0</button><button data-digit="#">#</button>
+          <button type="button" data-digit="1">1</button><button type="button" data-digit="2">2</button><button type="button" data-digit="3">3</button>
+          <button type="button" data-digit="4">4</button><button type="button" data-digit="5">5</button><button type="button" data-digit="6">6</button>
+          <button type="button" data-digit="7">7</button><button type="button" data-digit="8">8</button><button type="button" data-digit="9">9</button>
+          <button type="button" data-digit="*">*</button><button type="button" data-digit="0">0</button><button type="button" data-digit="#">#</button>
         </div>
       </div>
     </section>
 
-    <!-- RIGHT: Intent Diff, Signed Receipt & Wire Protocol -->
-    <section class="panel inspector-panel">
-      <div class="panel-header">
-        <h2>Intent Diff &amp; Signed Receipt</h2>
-        <span id="selected-id" class="badge badge-blue">INT-9042</span>
+    <!-- RIGHT: diff, receipt, feed -->
+    <section class="panel inspector-panel" aria-label="Intent diff, receipt and live feed">
+      <div class="tabs" role="tablist">
+        <button class="tab active" role="tab" type="button" data-tab="evidence" aria-selected="true">Evidence</button>
+        <button class="tab" role="tab" type="button" data-tab="feed" aria-selected="false">Live feed <span id="feed-count" class="tab-count"></span></button>
+        <button class="tab" role="tab" type="button" data-tab="wire" aria-selected="false">Wire frames</button>
       </div>
 
-      <div id="diff-card" class="card"></div>
+      <div class="tab-pane active" data-pane="evidence">
+        <div id="diff-card" class="card"></div>
 
-      <div id="receipt-card" class="card receipt-card">
-        <div class="card-title">Cryptographic Verdict Receipt (HMAC-SHA256)</div>
-        <div id="receipt-body" class="muted-text">Awaiting live voice verdict...</div>
+        <div id="receipt-card" class="receipt-wrap">
+          <div id="receipt-body"></div>
+        </div>
+
+        <details class="ledger">
+          <summary>Signed receipts ledger <span id="ledger-count" class="tab-count"></span></summary>
+          <div id="ledger-body"></div>
+        </details>
       </div>
 
-      <div class="wire-header">
-        <span>Twilio ConversationRelay Wire Frames</span>
-        <button id="btn-clear-wire" class="btn-link">Clear</button>
+      <div class="tab-pane" data-pane="feed" hidden>
+        <div class="feed-head">
+          <span>Server events from <span class="mono">/api/events</span></span>
+        </div>
+        <ol id="event-feed" class="event-feed"></ol>
       </div>
-      <pre id="wire-log" class="wire-log"></pre>
+
+      <div class="tab-pane" data-pane="wire" hidden>
+        <div class="feed-head">
+          <span>ConversationRelay frames for this browser call</span>
+          <button id="btn-clear-wire" class="btn-link" type="button">Clear</button>
+        </div>
+        <pre id="wire-log" class="wire-log"></pre>
+      </div>
     </section>
   </main>
 
+  <footer class="foot">
+    <span>BoundLine · Team Pulse</span>
+    <span>Built on Twilio Voice (ConversationRelay)</span>
+    <span>Verdicts signed with HMAC-SHA256</span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="/app.js"></script>
 </body>
 </html>
