@@ -1,0 +1,32 @@
+{
+  "name": "boundline-twilio-voice-ai",
+  "version": "1.0.0",
+  "description": "BoundLine — Real-time Voice Intent-Integrity & Step-Up Approval Hotline for Autonomous AI Agents, built on Twilio ConversationRelay.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "twilio",
+    "conversation-relay",
+    "voice-ai",
+    "ai-agents",
+    "intent-integrity",
+    "dtmf",
+    "security"
+  ],
+  "author": "Arnav Singh (Team Pulse)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "twilio": "^5.4.5",
+    "ws": "^8.18.0"
+  }
+}

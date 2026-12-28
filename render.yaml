@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: boundline-voice-ai
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BOUNDLINE_APPROVAL_PIN
+        value: "2580"
+      - key: VALIDATE_TWILIO_SIGNATURE
+        value: "false"
